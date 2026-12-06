@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#08070a" />
+  <meta
+    name="description"
+    content="Lilium — a procedurally modelled pink lily with layered tepals, speckled petals and stamens, rendered in real time with Three.js."
+  />
+  <title>Lilium — a procedural botanical study</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-label="A three-dimensional pink lily, slowly turning on its axis"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+
+  <header class="stage">
+    <h1>Lilium</h1>
+    <p>drag to orbit <span aria-hidden="true">·</span> scroll to zoom</p>
+  </header>
+
+  <p id="fallback" class="fallback" hidden>
+    This piece is drawn with WebGL. Try a recent Chrome, Edge, Firefox or Safari with
+    hardware acceleration enabled.
+  </p>
+
+  <noscript>
+    <p class="fallback">This piece is rendered with JavaScript and WebGL. Please enable JavaScript.</p>
+  </noscript>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
