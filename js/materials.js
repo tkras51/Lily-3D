@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import {
   createBudTextures,
+  createDaisyPetalTextures,
   createLeafTextures,
   createPetalTextures,
   createPollenTexture,
+  createRosePetalTextures,
   createStemTextures,
+  createWrapTextures,
 } from './textures.js';
 
 // A cheap, art-directable stand-in for subsurface scattering: a warm term
@@ -61,6 +64,9 @@ export function createMaterials(renderer) {
   const stemTextures = createStemTextures({ anisotropy });
   const budTextures = createBudTextures({ anisotropy });
   const pollenTexture = createPollenTexture({ anisotropy });
+  const rosePetalTextures = createRosePetalTextures({ anisotropy });
+  const daisyPetalTextures = createDaisyPetalTextures({ anisotropy });
+  const wrapTextures = createWrapTextures({ anisotropy });
 
   const petal = addSubsurface(new THREE.MeshPhysicalMaterial({
     map: petalTextures.map,
@@ -183,11 +189,99 @@ export function createMaterials(renderer) {
     envMapIntensity: 0.85,
   });
 
+  // deep red, velvet-soft rose petals; the crimson lives in the map
+  const rosePetal = addSubsurface(new THREE.MeshPhysicalMaterial({
+    map: rosePetalTextures.map,
+    bumpMap: rosePetalTextures.bump,
+    bumpScale: 0.12,
+    roughness: 0.84,
+    metalness: 0,
+    sheen: 0.9,
+    sheenColor: new THREE.Color('#ff6d8c'),
+    sheenRoughness: 0.34,
+    clearcoat: 0.06,
+    clearcoatRoughness: 0.75,
+    envMapIntensity: 0.9,
+    side: THREE.DoubleSide,
+    vertexColors: true,
+  }), {
+    color: '#c2103a',
+    strength: 0.28,
+    direction: new THREE.Vector3(-0.5, 0.45, -0.85),
+  });
+
+  const daisyPetal = new THREE.MeshPhysicalMaterial({
+    map: daisyPetalTextures.map,
+    bumpMap: daisyPetalTextures.bump,
+    bumpScale: 0.06,
+    roughness: 0.66,
+    metalness: 0,
+    sheen: 0.5,
+    sheenColor: new THREE.Color('#fffbe8'),
+    sheenRoughness: 0.5,
+    clearcoat: 0.1,
+    clearcoatRoughness: 0.6,
+    envMapIntensity: 0.95,
+    side: THREE.DoubleSide,
+    vertexColors: true,
+  });
+
+  const daisyDisc = new THREE.MeshPhysicalMaterial({
+    map: pollenTexture.map,
+    bumpMap: pollenTexture.map,
+    bumpScale: 0.1,
+    roughness: 0.9,
+    metalness: 0,
+    sheen: 0.3,
+    sheenColor: new THREE.Color('#ffe28a'),
+    sheenRoughness: 0.5,
+    envMapIntensity: 0.7,
+  });
+
+  const daisyFloret = new THREE.MeshPhysicalMaterial({
+    color: '#e0a92c',
+    roughness: 0.82,
+    metalness: 0,
+    sheen: 0.4,
+    sheenColor: new THREE.Color('#ffd97a'),
+    sheenRoughness: 0.5,
+    envMapIntensity: 0.75,
+  });
+
+  const wrap = new THREE.MeshPhysicalMaterial({
+    map: wrapTextures.map,
+    roughness: 0.92,
+    metalness: 0,
+    sheen: 0.2,
+    sheenColor: new THREE.Color('#fff4e2'),
+    sheenRoughness: 0.7,
+    envMapIntensity: 0.7,
+    side: THREE.DoubleSide,
+  });
+
+  const ribbon = new THREE.MeshPhysicalMaterial({
+    color: '#6d1631',
+    roughness: 0.42,
+    metalness: 0,
+    sheen: 0.7,
+    sheenColor: new THREE.Color('#ff9db4'),
+    sheenRoughness: 0.4,
+    clearcoat: 0.4,
+    clearcoatRoughness: 0.35,
+    envMapIntensity: 1.1,
+  });
+
   return {
     petal,
+    rosePetal,
+    daisyPetal,
+    daisyDisc,
+    daisyFloret,
     leaf,
     stem,
     bud,
+    wrap,
+    ribbon,
     receptacle,
     filament,
     anther,

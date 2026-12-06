@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#08070a" />
   <meta
     name="description"
-    content="Lilium — a procedurally modelled pink lily with layered tepals, speckled petals and stamens, rendered in real time with Three.js."
+    content="A procedural flower studio in Three.js: a pink lily, a crimson rose, a daisy and a mixed bouquet, all modelled in code."
   />
-  <title>Lilium — a procedural botanical study</title>
+  <title>Lilium — a procedural flower studio</title>
   <link rel="stylesheet" href="./css/styles.css" />
   <script type="importmap">
     {
@@ -20,13 +20,20 @@
   </script>
 </head>
 <body>
-  <canvas id="scene" aria-label="A three-dimensional pink lily, slowly turning on its axis"></canvas>
+  <canvas id="scene" aria-label="A three-dimensional flower arrangement, slowly turning on its axis"></canvas>
   <div class="veil" aria-hidden="true"></div>
 
   <header class="stage">
     <h1>Lilium</h1>
     <p>drag to orbit <span aria-hidden="true">·</span> scroll to zoom</p>
   </header>
+
+  <nav class="scenes" aria-label="Arrangements">
+    <button type="button" data-scene="lily" aria-pressed="true">Lily</button>
+    <button type="button" data-scene="rose" aria-pressed="false">Rose</button>
+    <button type="button" data-scene="daisy" aria-pressed="false">Daisy</button>
+    <button type="button" data-scene="bouquet" aria-pressed="false">Bouquet</button>
+  </nav>
 
   <p id="fallback" class="fallback" hidden>
     This piece is drawn with WebGL. Try a recent Chrome, Edge, Firefox or Safari with

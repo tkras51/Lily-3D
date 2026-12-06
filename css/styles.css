@@ -38,6 +38,11 @@ body {
   transition: opacity 1.6s ease;
 }
 
+body.is-swapping #scene {
+  opacity: 0.12;
+  transition: opacity 0.22s ease;
+}
+
 #scene:active {
   cursor: grabbing;
 }
@@ -88,6 +93,57 @@ body.is-ready .stage {
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ink-dim);
+}
+
+.scenes {
+  position: fixed;
+  right: clamp(18px, 3.4vw, 46px);
+  bottom: clamp(16px, 3.4vh, 40px);
+  display: flex;
+  gap: 0.15rem;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 1.4s ease 0.5s, transform 1.4s ease 0.5s;
+}
+
+body.is-ready .scenes {
+  opacity: 0.92;
+  transform: none;
+}
+
+.scenes button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0.6em 0.75em;
+  color: #9d8b96;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: clamp(9.5px, 0.9vw, 11px);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.35s ease;
+}
+
+.scenes button:hover,
+.scenes button:focus-visible {
+  color: #f0c8d8;
+  outline: none;
+}
+
+.scenes button[aria-pressed="true"] {
+  color: #f7dbe6;
+}
+
+@media (max-width: 700px) {
+  .scenes {
+    left: 0;
+    right: 0;
+    bottom: auto;
+    top: clamp(12px, 2.6vh, 26px);
+    justify-content: center;
+    gap: 0;
+  }
 }
 
 .fallback[hidden] {

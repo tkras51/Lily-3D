@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createMaterials } from './materials.js';
-import { createPlant } from './plant.js';
+import { createSpecimen, SCENES } from './scenes.js';
 import { setupLighting } from './lighting.js';
 import { clamp, damp } from './util.js';
 
@@ -40,18 +40,19 @@ const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerH
 setupLighting(renderer, scene);
 
 const materials = createMaterials(renderer);
-const plant = createPlant({ materials, seed: 20241206 });
 
 const spinGroup = new THREE.Group();
 const swayGroup = new THREE.Group();
+const plantGroup = new THREE.Group();
 
-swayGroup.add(plant.group);
+swayGroup.add(plantGroup);
 spinGroup.add(swayGroup);
 scene.add(spinGroup);
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const target = new THREE.Vector3(0, 1.05, 0);
+const sceneSize = new THREE.Vector3(1, 1, 1);
 
 const view = {
   cameraYaw: 0,
@@ -68,16 +69,16 @@ const view = {
   lastY: 0,
 };
 
-const plantBox = new THREE.Box3().setFromObject(plant.group);
-const plantSize = plantBox.getSize(new THREE.Vector3());
-target.set(0, plantBox.getCenter(new THREE.Vector3()).y + plantSize.y * 0.01, 0);
+let active = null;
+let currentKind = 'lily';
+let swapToken = 0;
 
 function fitDistance() {
   const vFov = THREE.MathUtils.degToRad(camera.fov);
   const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-  const fitHeight = (plantSize.y * 0.5) / Math.tan(vFov / 2);
-  const fitWidth = (Math.max(plantSize.x, plantSize.z) * 0.5) / Math.tan(hFov / 2);
-  return Math.max(fitHeight, fitWidth) * 1.3;
+  const fitHeight = (sceneSize.y * 0.5) / Math.tan(vFov / 2);
+  const fitWidth = (Math.max(sceneSize.x, sceneSize.z) * 0.5) / Math.tan(hFov / 2);
+  return Math.max(fitHeight, fitWidth) * 1.28;
 }
 
 function updateCamera() {
@@ -94,9 +95,78 @@ function clampDistance(value) {
   return clamp(value, view.baseDistance * 0.45, view.baseDistance * 2.4);
 }
 
-view.baseDistance = fitDistance();
-view.distance = view.baseDistance;
-view.targetDistance = view.baseDistance;
+// --- specimen swapping ---------------------------------------------------
+
+function disposeSpecimen(specimen) {
+  plantGroup.remove(specimen.group);
+
+  specimen.group.traverse((object) => {
+    if (!object.isMesh && !object.isInstancedMesh) return;
+    object.geometry.dispose();
+    if (object.isInstancedMesh) object.dispose();
+  });
+}
+
+function build(kind) {
+  if (active) {
+    disposeSpecimen(active);
+    active = null;
+  }
+
+  active = createSpecimen({ materials, kind, seed: 20241206 });
+  plantGroup.add(active.group);
+
+  const box = new THREE.Box3().setFromObject(active.group);
+  box.getSize(sceneSize);
+  const center = box.getCenter(new THREE.Vector3());
+
+  target.set(0, center.y, 0);
+  view.baseDistance = fitDistance();
+  view.targetDistance = view.baseDistance;
+  view.distance = view.baseDistance;
+  updateCamera();
+}
+
+const nav = document.querySelector('.scenes');
+const buttons = nav ? Array.from(nav.querySelectorAll('[data-scene]')) : [];
+
+function updateNav() {
+  for (const button of buttons) {
+    button.setAttribute('aria-pressed', String(button.dataset.scene === currentKind));
+  }
+}
+
+function select(kind, { immediate = false } = {}) {
+  const next = SCENES.includes(kind) ? kind : 'lily';
+  const changed = next !== currentKind || !active;
+
+  currentKind = next;
+  updateNav();
+
+  if (!changed) return;
+
+  if (immediate) {
+    build(next);
+    return;
+  }
+
+  const token = swapToken + 1;
+  swapToken = token;
+  document.body.classList.add('is-swapping');
+
+  window.setTimeout(() => {
+    if (token !== swapToken) return;
+    build(next);
+    document.body.classList.remove('is-swapping');
+  }, 220);
+}
+
+for (const button of buttons) {
+  button.addEventListener('click', () => select(button.dataset.scene));
+}
+
+const initialKind = new URLSearchParams(window.location.search).get('scene') || 'lily';
+select(initialKind, { immediate: true });
 
 camera.aspect = window.innerWidth / window.innerHeight;
 camera.updateProjectionMatrix();
@@ -241,26 +311,28 @@ function tick() {
   const delta = Math.min(clock.getDelta(), 0.05);
   elapsed += delta;
 
-  // one slow, constant turn around the plant's vertical axis
+  // one slow, constant turn around the arrangement's vertical axis
   const spinTarget = reduceMotion.matches ? 0.05 : 0.17;
   view.spinSpeed = damp(view.spinSpeed, spinTarget, 2.2, delta);
   view.spin += view.spinSpeed * delta;
   spinGroup.rotation.y = view.spin;
 
-  // very small secondary movement so the plant breathes
+  // very small secondary movement so the specimen breathes
   const sway = reduceMotion.matches ? 0.0015 : 0.0062;
   swayGroup.rotation.z = Math.sin(elapsed * 0.52) * sway;
   swayGroup.rotation.x = Math.sin(elapsed * 0.41 + 1.7) * sway * 0.7;
 
-  for (const flower of plant.flowers) {
-    flower.pivot.rotation.x = Math.sin(elapsed * 0.63 + flower.phase) * flower.amplitude;
+  if (active) {
+    for (const flower of active.flowers) {
+      flower.pivot.rotation.x = Math.sin(elapsed * 0.63 + flower.phase) * flower.amplitude;
 
-    for (const petal of flower.petals) {
-      petal.mesh.rotation.x = Math.sin(elapsed * 1.05 + petal.phase) * petal.amplitude;
-    }
+      for (const petal of flower.petals) {
+        petal.mesh.rotation.x = Math.sin(elapsed * 1.05 + petal.phase) * petal.amplitude;
+      }
 
-    for (const stamen of flower.stamens) {
-      stamen.group.rotation.z = Math.sin(elapsed * 0.9 + stamen.phase) * stamen.amplitude;
+      for (const stamen of flower.stamens) {
+        stamen.group.rotation.z = Math.sin(elapsed * 0.9 + stamen.phase) * stamen.amplitude;
+      }
     }
   }
 

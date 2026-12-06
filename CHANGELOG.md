@@ -4,6 +4,29 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] — 2026-12-06
+
+### Added
+
+- A **rose**: four whorls of crimson petals on a golden-angle spiral, a tightly rolled
+  core, five sepals and a green cup, with velvet crimson petal maps and a backlit
+  subsurface tint.
+- A **daisy**: a yellow dome packed with 140 instanced florets and two offset rings of
+  narrow white ray florets, with creamy petal maps and a green calyx.
+- A **mixed bouquet**: fifteen blooms (six lilies, five roses, four daisies) on bowed stems
+  inside a folded paper wrap with a torn rim, a ribbon band, a knot and two loops, and
+  leaves spilling over the edge, with a pressed-paper texture.
+- A scene menu and `?scene=` links to switch between the four arrangements, with a fade,
+  geometry disposal and automatic reframing.
+
+### Changed
+
+- `createPlant` now builds a lily, rose or daisy specimen; buds are lily-only.
+- The page, README and release documentation now describe a small flower studio rather than
+  a single lily.
+
+[1.1.0]: https://github.com/tkras51/Lily-3D/releases/tag/v1.1.0
+
 ## [1.0.0] — 2026-12-06
 
 ### Added

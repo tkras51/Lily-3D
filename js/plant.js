@@ -3,6 +3,8 @@ import { TAU, createRng } from './util.js';
 import { createStemGeometry } from './stem.js';
 import { createLeafGeometry } from './leaf.js';
 import { createFlower, enableShadows } from './flower.js';
+import { createRose } from './rose.js';
+import { createDaisy } from './daisy.js';
 import { createBud } from './bud.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -22,7 +24,7 @@ function pedicelCurve(start, stemTangent, azimuth, reach, rise) {
   return new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.5);
 }
 
-export function createPlant({ materials, seed = 20241206 }) {
+export function createPlant({ materials, seed = 20241206, bloom = 'lily' }) {
   const rng = createRng(seed);
   const group = new THREE.Group();
 
@@ -55,11 +57,29 @@ export function createPlant({ materials, seed = 20241206 }) {
   const tangentAt = (t) => mainCurve.getTangentAt(t).normalize();
 
   // --- flowers on pedicels ----------------------------------------------
-  const flowerSpecs = [
-    { t: 0.955, azimuth: 0.5, reach: 0.24, rise: 0.24, scale: 0.6, seed: 11, flop: 0.22 },
-    { t: 0.75, azimuth: 3.7, reach: 0.34, rise: 0.22, scale: 0.55, seed: 23, flop: 0.3 },
-    { t: 0.6, azimuth: 1.4, reach: 0.4, rise: 0.18, scale: 0.5, seed: 37, flop: 0.36 },
-  ];
+  const flowerSpecs = bloom === 'rose'
+    ? [
+        { t: 0.955, azimuth: 0.5, reach: 0.2, rise: 0.23, scale: 0.52, seed: 11, flop: 0.2 },
+        { t: 0.76, azimuth: 3.7, reach: 0.3, rise: 0.2, scale: 0.48, seed: 23, flop: 0.28 },
+        { t: 0.62, azimuth: 1.4, reach: 0.36, rise: 0.18, scale: 0.44, seed: 37, flop: 0.34 },
+      ]
+    : bloom === 'daisy'
+      ? [
+          { t: 0.955, azimuth: 0.5, reach: 0.2, rise: 0.24, scale: 0.5, seed: 11, flop: 0.2 },
+          { t: 0.76, azimuth: 3.7, reach: 0.32, rise: 0.21, scale: 0.46, seed: 23, flop: 0.28 },
+          { t: 0.62, azimuth: 1.4, reach: 0.38, rise: 0.18, scale: 0.42, seed: 37, flop: 0.34 },
+        ]
+      : [
+          { t: 0.955, azimuth: 0.5, reach: 0.24, rise: 0.24, scale: 0.6, seed: 11, flop: 0.22 },
+          { t: 0.75, azimuth: 3.7, reach: 0.34, rise: 0.22, scale: 0.55, seed: 23, flop: 0.3 },
+          { t: 0.6, azimuth: 1.4, reach: 0.4, rise: 0.18, scale: 0.5, seed: 37, flop: 0.36 },
+        ];
+
+  const createBloom = bloom === 'rose'
+    ? createRose
+    : bloom === 'daisy'
+      ? createDaisy
+      : createFlower;
 
   const flowers = [];
 
@@ -89,7 +109,7 @@ export function createPlant({ materials, seed = 20241206 }) {
       .addScaledVector(UP, 0.2 - spec.flop)
       .normalize();
 
-    const flower = createFlower({ materials, seed: spec.seed * 97, scale: spec.scale });
+    const flower = createBloom({ materials, seed: spec.seed * 97, scale: spec.scale });
     flower.group.position.copy(tip).addScaledVector(facing, -0.045);
     flower.group.quaternion.setFromUnitVectors(UP, facing);
     flower.group.rotateY(rng.spread(0.5));
@@ -111,7 +131,7 @@ export function createPlant({ materials, seed = 20241206 }) {
 
   const buds = [];
 
-  for (const spec of budSpecs) {
+  for (const spec of (bloom === 'lily' ? budSpecs : [])) {
     const start = pointAt(spec.t);
     const curve = pedicelCurve(start, tangentAt(spec.t), spec.azimuth, spec.reach, spec.rise);
 
@@ -181,5 +201,5 @@ export function createPlant({ materials, seed = 20241206 }) {
 
   enableShadows(group);
 
-  return { group, flowers, buds, stem, mainCurve };
+  return { group, flowers, buds, stem, mainCurve, kind: bloom };
 }

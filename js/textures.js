@@ -532,3 +532,249 @@ export function createPollenTexture({ anisotropy = 4, seed = 51 } = {}) {
   const map = toTexture(canvas, { srgb: true, anisotropy });
   return { map };
 }
+
+// --- rose petals ---------------------------------------------------------
+
+export function createRosePetalTextures({ anisotropy = 4, seed = 61 } = {}) {
+  const size = 512;
+  const rng = createRng(seed);
+  const canvas = createCanvas(size, size);
+  const ctx = canvas.getContext('2d');
+  const X = (v) => v * size;
+  const Y = (u) => size * (1 - u);
+
+  // deep, velvety crimson: dark where the petal is hidden, brighter at the rim
+  const base = ctx.createLinearGradient(0, size, 0, 0);
+  base.addColorStop(0.0, '#40040f');
+  base.addColorStop(0.18, '#6b0620');
+  base.addColorStop(0.45, '#9a0a2c');
+  base.addColorStop(0.7, '#ba0f37');
+  base.addColorStop(0.9, '#cc1741');
+  base.addColorStop(1.0, '#a20d31');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+
+  // both margins sink into shadow a little
+  for (const side of [0, 1]) {
+    const margin = ctx.createLinearGradient(side * size, 0, size * 0.5, 0);
+    margin.addColorStop(0, 'rgba(24, 0, 5, 0.36)');
+    margin.addColorStop(0.6, 'rgba(24, 0, 5, 0.06)');
+    margin.addColorStop(1, 'rgba(24, 0, 5, 0)');
+    ctx.fillStyle = margin;
+    ctx.fillRect(0, 0, size, size);
+  }
+
+  // velvet mottling
+  for (let i = 0; i < 80; i += 1) {
+    blob(
+      ctx,
+      X(rng.range(0.02, 0.98)),
+      Y(rng.range(0.04, 1)),
+      rng.range(12, 80),
+      rng.chance(0.5) ? 'rgba(255, 70, 100, 0.05)' : 'rgba(22, 0, 5, 0.07)',
+    );
+  }
+
+  // soft veins
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 34; i += 1) {
+    const v0 = 0.5 + rng.spread(0.04);
+    const dir = (i % 2 === 0 ? 1 : -1) * rng.range(0.3, 1.1);
+    const reach = rng.range(0.4, 1);
+    ctx.beginPath();
+    ctx.moveTo(X(v0), Y(0.02));
+    ctx.quadraticCurveTo(X(v0 + dir * 0.18), Y(reach * 0.55), X(v0 + dir * 0.3), Y(reach));
+    ctx.strokeStyle = `rgba(255, 126, 148, ${rng.range(0.02, 0.07)})`;
+    ctx.lineWidth = rng.range(0.6, 1.6);
+    ctx.stroke();
+  }
+
+  // skin grain
+  for (let i = 0; i < 3200; i += 1) {
+    ctx.fillStyle = rng.chance(0.5)
+      ? `rgba(255, 90, 120, ${rng.range(0.012, 0.04)})`
+      : `rgba(18, 0, 4, ${rng.range(0.012, 0.04)})`;
+    ctx.fillRect(X(rng()), Y(rng()), rng.range(0.6, 1.6), rng.range(0.6, 1.6));
+  }
+
+  const map = toTexture(canvas, { srgb: true, anisotropy });
+
+  const bumpSize = 256;
+  const bumpCanvas = createCanvas(bumpSize, bumpSize);
+  const bctx = bumpCanvas.getContext('2d');
+  const BX = (v) => v * bumpSize;
+  const BY = (u) => bumpSize * (1 - u);
+  const bumpRng = createRng(seed + 17);
+
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, bumpSize, bumpSize);
+  bctx.filter = 'blur(1.4px)';
+  bctx.lineCap = 'round';
+
+  for (let i = 0; i < 30; i += 1) {
+    const v0 = 0.5 + bumpRng.spread(0.05);
+    const dir = (i % 2 === 0 ? 1 : -1) * bumpRng.range(0.3, 1.1);
+    const reach = bumpRng.range(0.4, 1);
+    bctx.beginPath();
+    bctx.moveTo(BX(v0), BY(0.02));
+    bctx.quadraticCurveTo(BX(v0 + dir * 0.18), BY(reach * 0.55), BX(v0 + dir * 0.3), BY(reach));
+    bctx.strokeStyle = `rgba(40, 40, 40, ${bumpRng.range(0.14, 0.3)})`;
+    bctx.lineWidth = bumpRng.range(1, 3);
+    bctx.stroke();
+  }
+
+  bctx.filter = 'none';
+  for (let i = 0; i < 5000; i += 1) {
+    bctx.fillStyle = bumpRng.chance(0.5) ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)';
+    bctx.fillRect(bumpRng() * bumpSize, bumpRng() * bumpSize, 1.2, 1.2);
+  }
+
+  const bump = toTexture(bumpCanvas, { anisotropy });
+  return { map, bump };
+}
+
+// --- daisy petals -------------------------------------------------------
+
+export function createDaisyPetalTextures({ anisotropy = 4, seed = 71 } = {}) {
+  const size = 512;
+  const rng = createRng(seed);
+  const canvas = createCanvas(size, size);
+  const ctx = canvas.getContext('2d');
+  const X = (v) => v * size;
+  const Y = (u) => size * (1 - u);
+
+  // creamy throat into a white blade with a faint warm edge
+  const base = ctx.createLinearGradient(0, size, 0, 0);
+  base.addColorStop(0.0, '#e7e2bf');
+  base.addColorStop(0.18, '#f3f0dc');
+  base.addColorStop(0.45, '#fbfaf2');
+  base.addColorStop(0.8, '#f7f5ea');
+  base.addColorStop(1.0, '#eee8d5');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+
+  // the faintest grey-green veins, wider towards the tip
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 30; i += 1) {
+    const v0 = 0.5 + rng.spread(0.05);
+    const dir = (i % 2 === 0 ? 1 : -1) * rng.range(0.3, 1.05);
+    const reach = rng.range(0.4, 1);
+    ctx.beginPath();
+    ctx.moveTo(X(v0), Y(0.02));
+    ctx.quadraticCurveTo(X(v0 + dir * 0.2), Y(reach * 0.6), X(v0 + dir * 0.34), Y(reach));
+    ctx.strokeStyle = `rgba(176, 178, 140, ${rng.range(0.04, 0.12)})`;
+    ctx.lineWidth = rng.range(0.6, 1.6);
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < 40; i += 1) {
+    blob(
+      ctx,
+      X(rng.range(0.05, 0.95)),
+      Y(rng.range(0.05, 0.95)),
+      rng.range(10, 46),
+      rng.chance(0.5) ? 'rgba(255, 252, 238, 0.16)' : 'rgba(210, 205, 175, 0.06)',
+    );
+  }
+
+  for (let i = 0; i < 2400; i += 1) {
+    ctx.fillStyle = rng.chance(0.5) ? 'rgba(255, 255, 246, 0.06)' : 'rgba(198, 196, 165, 0.05)';
+    ctx.fillRect(X(rng()), Y(rng()), 1, 1.4);
+  }
+
+  const map = toTexture(canvas, { srgb: true, anisotropy });
+
+  const bumpSize = 256;
+  const bumpCanvas = createCanvas(bumpSize, bumpSize);
+  const bctx = bumpCanvas.getContext('2d');
+  const BX = (v) => v * bumpSize;
+  const BY = (u) => bumpSize * (1 - u);
+  const bumpRng = createRng(seed + 23);
+
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, bumpSize, bumpSize);
+  bctx.filter = 'blur(1.2px)';
+
+  for (let i = 0; i < 26; i += 1) {
+    const v0 = 0.5 + bumpRng.spread(0.05);
+    const dir = (i % 2 === 0 ? 1 : -1) * bumpRng.range(0.3, 1.05);
+    const reach = bumpRng.range(0.4, 1);
+    bctx.beginPath();
+    bctx.moveTo(BX(v0), BY(0.02));
+    bctx.quadraticCurveTo(BX(v0 + dir * 0.2), BY(reach * 0.6), BX(v0 + dir * 0.34), BY(reach));
+    bctx.strokeStyle = `rgba(46, 46, 46, ${bumpRng.range(0.12, 0.26)})`;
+    bctx.lineWidth = bumpRng.range(0.8, 2.4);
+    bctx.stroke();
+  }
+
+  bctx.filter = 'none';
+  for (let i = 0; i < 3200; i += 1) {
+    bctx.fillStyle = bumpRng.chance(0.5) ? 'rgba(255, 255, 255, 0.055)' : 'rgba(0, 0, 0, 0.055)';
+    bctx.fillRect(bumpRng() * bumpSize, bumpRng() * bumpSize, 1.2, 1.2);
+  }
+
+  const bump = toTexture(bumpCanvas, { anisotropy });
+  return { map, bump };
+}
+
+// --- bouquet wrapping paper ----------------------------------------------
+
+export function createWrapTextures({ anisotropy = 4, seed = 81 } = {}) {
+  const width = 512;
+  const height = 512;
+  const rng = createRng(seed);
+  const canvas = createCanvas(width, height);
+  const ctx = canvas.getContext('2d');
+
+  const base = ctx.createLinearGradient(0, height, 0, 0);
+  base.addColorStop(0, '#cbb896');
+  base.addColorStop(0.3, '#e3d2b4');
+  base.addColorStop(0.7, '#efe1c8');
+  base.addColorStop(1, '#e6d5ba');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, width, height);
+
+  // pressed fibres running up the paper
+  for (let i = 0; i < 900; i += 1) {
+    const x = rng() * width;
+    const y = rng() * height;
+    ctx.strokeStyle = rng.chance(0.5)
+      ? `rgba(255, 248, 230, ${rng.range(0.05, 0.14)})`
+      : `rgba(120, 96, 66, ${rng.range(0.04, 0.12)})`;
+    ctx.lineWidth = rng.range(0.5, 1.4);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + rng.spread(1.4), y + rng.range(20, 140));
+    ctx.stroke();
+  }
+
+  // soft creases where the paper folds
+  for (let i = 0; i < 22; i += 1) {
+    const x = rng() * width;
+    const crease = ctx.createLinearGradient(x - 12, 0, x + 12, 0);
+    crease.addColorStop(0, 'rgba(120, 96, 66, 0)');
+    crease.addColorStop(0.5, rng.chance(0.5) ? 'rgba(120, 96, 66, 0.14)' : 'rgba(255, 248, 232, 0.16)');
+    crease.addColorStop(1, 'rgba(120, 96, 66, 0)');
+    ctx.fillStyle = crease;
+    ctx.fillRect(x - 12, 0, 24, height);
+  }
+
+  // a few darker marks in the pulp
+  for (let i = 0; i < 40; i += 1) {
+    blob(
+      ctx,
+      rng() * width,
+      rng() * height,
+      rng.range(2, 16),
+      rng.chance(0.4) ? 'rgba(120, 96, 66, 0.08)' : 'rgba(255, 250, 236, 0.06)',
+    );
+  }
+
+  for (let i = 0; i < 5200; i += 1) {
+    ctx.fillStyle = rng.chance(0.5) ? 'rgba(255, 250, 238, 0.05)' : 'rgba(112, 90, 62, 0.045)';
+    ctx.fillRect(rng() * width, rng() * height, 1, 1.4);
+  }
+
+  const map = toTexture(canvas, { srgb: true, anisotropy });
+  return { map };
+}
